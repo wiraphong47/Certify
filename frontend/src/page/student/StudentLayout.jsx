@@ -31,7 +31,7 @@ const STEPS_DISABLED = [
     path: '/student/phone',
     label: 'เบอร์โทร',
     promptKey: 'phone',
-    vo: 'แตะปุ่มไมค์ตรงกลางหน้าจอ เพื่อพูดเบอร์มือถือ',
+    vo: 'บอกเบอร์มือถือสิบหลัก พูดทีละชุดได้เลยหลังเสียงนี้จบ หรือพิมพ์ด้านล่าง',
   },
   {
     id: 'cert',
@@ -78,7 +78,7 @@ const STEPS_GENERAL = [
     path: '/student/phone',
     label: 'เบอร์โทร',
     promptKey: 'phone',
-    vo: 'แตะปุ่มไมค์ตรงกลางหน้าจอ เพื่อพูดเบอร์มือถือ',
+    vo: 'บอกเบอร์มือถือสิบหลัก พูดทีละชุดได้เลยหลังเสียงนี้จบ หรือพิมพ์ด้านล่าง',
   },
   {
     id: 'cert',
@@ -213,14 +213,15 @@ export default function StudentLayout() {
       }
 
       const targetUrl = buildTargetUrl(targetStep, searchParams)
-      const isCodeStep = targetStep.id === 'checkin' || targetStep.id === 'checkout'
+      const isSelfAnnouncedStep =
+        targetStep.id === 'checkin' || targetStep.id === 'checkout' || targetStep.id === 'phone'
 
       navigate(targetUrl, {
         replace: Boolean(options.replace),
-        state: isCodeStep ? { announceToken: Date.now() } : undefined,
+        state: isSelfAnnouncedStep ? { announceToken: Date.now() } : undefined,
       })
 
-      if (!isCodeStep && voice.autoVoice) {
+      if (!isSelfAnnouncedStep && voice.autoVoice) {
         voice.speak(targetStep.vo, { promptKey: targetStep.promptKey })
       }
     },

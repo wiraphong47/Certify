@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useOutletContext } from 'react-router-dom'
+import QRCode from 'qrcode'
 import ThaidStep from '../../components/student/ThaidStep'
 import { authenticateWithThaid } from '../../services/authService'
 import { fmtMMSS } from '../../utils/formatters'
@@ -21,42 +22,92 @@ function generateRefCode() {
 
 export default function StudentThaidPage() {
   const { isCheckinMode, voice, setStudentName, goToStep } = useOutletContext()
+  const location = useLocation()
 
-  const [viewMode, setViewMode] = useState('intro') // 'intro' | 'thaidMock' | 'manual'
-  const [mockRefCode, setMockRefCode] = useState('PLGR83')
+  // 'intro' (button to start ThaID) | 'qr' (imauth ThaID QR) | 'manual' (no ThaID)
+  const [viewMode, setViewMode] = useState('intro')
+  const [mockRefCode, setMockRefCode] = useState(() => generateRefCode())
   const [mockRemainSec, setMockRemainSec] = useState(THAID_MOCK_TTL_SEC)
+  const [qrDataUrl, setQrDataUrl] = useState('')
+  const [verifying, setVerifying] = useState(false)
 
   const [fullName, setFullName] = useState('')
   const [nameError, setNameError] = useState('')
 
-  const startThaidMockSession = useCallback(() => {
+  const initialLocationKeyRef = useRef(location.key)
+
+  const startThaidSession = useCallback(() => {
     setMockRefCode(generateRefCode())
     setMockRemainSec(THAID_MOCK_TTL_SEC)
+    setVerifying(false)
   }, [])
 
-  // Live 1-second countdown timer on ThaID mockup screen
+  // Reset back to ThaID intro screen if user taps the top "2. ThaID" step pill again
   useEffect(() => {
-    if (viewMode !== 'thaidMock' || mockRemainSec <= 0) return undefined
+    if (location.key !== initialLocationKeyRef.current) {
+      initialLocationKeyRef.current = location.key
+      setViewMode('intro')
+      setNameError('')
+      setVerifying(false)
+    }
+  }, [location.key])
+
+  // Generate a genuine high-ECC QR code whenever on QR view / ref code refreshes
+  useEffect(() => {
+    if (viewMode !== 'qr') return undefined
+    let active = true
+    const payload = `https://imauth.bora.dopa.go.th/api/v2/oauth2/auth/?ref=${mockRefCode}&service=certify`
+    QRCode.toDataURL(payload, {
+      width: 240,
+      margin: 1,
+      errorCorrectionLevel: 'H',
+      color: {
+        dark: '#0B2454',
+        light: '#FFFFFF',
+      },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url)
+      })
+      .catch(() => {
+        if (active) setQrDataUrl('')
+      })
+    return () => {
+      active = false
+    }
+  }, [mockRefCode, viewMode])
+
+  // Live 1-second countdown timer on ThaID QR screen
+  useEffect(() => {
+    if (viewMode !== 'qr' || mockRemainSec <= 0) return undefined
     const timer = setInterval(() => {
       setMockRemainSec((prev) => Math.max(0, prev - 1))
     }, 1000)
     return () => clearInterval(timer)
   }, [mockRemainSec, viewMode])
 
-  const handleOpenThaidMock = () => {
-    startThaidMockSession()
-    setViewMode('thaidMock')
+  const handleOpenThaidQr = () => {
+    startThaidSession()
+    setViewMode('qr')
     if (voice.autoVoice) {
-      voice.speak('กรุณาสแกนคิวอาร์โค้ดด้วยแอป ไทยไอดี เมื่อสแกนเสร็จแล้ว กดปุ่ม สแกนเสร็จแล้ว ด้านล่าง')
+      voice.speak(
+        'กรุณาสแกนคิวอาร์โค้ดด้วยแอป ไทยไอดี เมื่อสแกนเสร็จแล้ว กดปุ่ม สแกนเสร็จแล้ว ด้านล่าง',
+      )
     }
   }
 
   const handleCompleteThaid = async () => {
-    const res = await authenticateWithThaid()
-    if (res.ok && res.user?.fullName) {
-      setStudentName(res.user.fullName)
+    if (verifying) return
+    setVerifying(true)
+    try {
+      const res = await authenticateWithThaid()
+      if (res.ok && res.user?.fullName) {
+        setStudentName(res.user.fullName)
+      }
+      goToStep(2)
+    } finally {
+      setVerifying(false)
     }
-    goToStep(2)
   }
 
   const handleOpenManual = () => {
@@ -70,6 +121,7 @@ export default function StudentThaidPage() {
   const handleBackToIntro = () => {
     setViewMode('intro')
     setNameError('')
+    setVerifying(false)
   }
 
   const handleFullNameChange = (value) => {
@@ -102,14 +154,18 @@ export default function StudentThaidPage() {
     <ThaidStep
       isCheckinMode={isCheckinMode}
       viewMode={viewMode}
+      qrDataUrl={qrDataUrl}
       mockRefCode={mockRefCode}
+      mockRemainSec={mockRemainSec}
+      mockTotalSec={THAID_MOCK_TTL_SEC}
       mockRemainText={fmtMMSS(mockRemainSec)}
       mockExpired={mockRemainSec <= 0}
+      verifying={verifying}
       fullName={fullName}
       nameError={nameError}
-      onOpenThaidMock={handleOpenThaidMock}
+      onOpenThaidQr={handleOpenThaidQr}
       onCompleteThaid={handleCompleteThaid}
-      onRefreshThaidMock={startThaidMockSession}
+      onRefreshThaid={startThaidSession}
       onBackToIntro={handleBackToIntro}
       onOpenManual={handleOpenManual}
       onFullNameChange={handleFullNameChange}

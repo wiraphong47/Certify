@@ -242,7 +242,8 @@ export default function SwipeConfirmStep({
         {/* Accessible quick-tap controls for desktop / motor accessibility */}
         <Stack direction="row" spacing={1.25} sx={{ mt: 'auto', pt: 1 }}>
           <Button
-            variant="outlined"
+            variant="contained"
+            color="error"
             fullWidth
             aria-label={noLabel}
             startIcon={<EditOutlinedIcon fontSize="small" />}
@@ -254,20 +255,11 @@ export default function SwipeConfirmStep({
             sx={(theme) => ({
               minHeight: 48,
               borderRadius: '14px',
-              borderWidth: 1.5,
-              fontWeight: 700,
-              bgcolor:
-                theme.palette.mode === 'dark'
-                  ? 'rgba(11, 23, 34, 0.85)'
-                  : 'rgba(255, 255, 255, 0.92)',
-              borderColor: 'error.main',
-              color: 'error.main',
+              fontWeight: 800,
+              bgcolor: theme.palette.mode === 'dark' ? '#D32F2F' : '#C62828',
+              color: '#FFFFFF',
               '&:hover': {
-                borderWidth: 1.5,
-                bgcolor:
-                  theme.palette.mode === 'dark'
-                    ? 'rgba(240, 106, 106, 0.16)'
-                    : 'rgba(198, 40, 40, 0.08)',
+                bgcolor: theme.palette.mode === 'dark' ? '#B71C1C' : '#A61C1C',
               },
             })}
           >

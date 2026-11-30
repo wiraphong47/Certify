@@ -57,8 +57,11 @@ export function fmtMMSS(totalSec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-export function formatPhone(phone = '') {
-  return String(phone).replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')
+export function formatPhone(phone = '', sep = '-') {
+  const digits = String(phone).replace(/\D/g, '').slice(0, 10)
+  if (digits.length <= 3) return digits
+  if (digits.length <= 6) return `${digits.slice(0, 3)}${sep}${digits.slice(3)}`
+  return `${digits.slice(0, 3)}${sep}${digits.slice(3, 6)}${sep}${digits.slice(6)}`
 }
 
 export function isValidThaiPhone(phone = '') {

@@ -101,6 +101,13 @@ export function spellDigits(digits = '') {
     .join(' ')
 }
 
+export function spellPhoneDigits(digits = '') {
+  const clean = String(digits).replace(/\D/g, '').slice(0, 10)
+  if (!clean) return ''
+  const groups = [clean.slice(0, 3), clean.slice(3, 6), clean.slice(6, 10)].filter(Boolean)
+  return groups.map((group) => spellDigits(group)).join(', ')
+}
+
 export function parseCarrierSpeech(text = '') {
   const lower = String(text).toLowerCase()
   if (/เอไอเอส|ais|เอ ไอ เอส/.test(lower)) return 'AIS'
